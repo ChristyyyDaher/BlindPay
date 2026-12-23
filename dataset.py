@@ -1,3 +1,6 @@
+# Christy Daher and Ghid Chebly
+# BlindPay - Programming for AI and ML
+# USJ - ESIB
 # BanknoteDataset with tensor conversion
 from pathlib import Path
 from functools import lru_cache

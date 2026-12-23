@@ -1,3 +1,6 @@
+# Christy Daher and Ghid Chebly
+# BlindPay - Programming for AI and ML
+# USJ - ESIB
 # Evaluation, confidence and error analysis
 import torch
 from torch.utils.data import DataLoader
@@ -99,7 +102,7 @@ class Evaluator:
                 consequence = f"Wrong currency: {av:,} {ac} recorded as {pv:,} {pc}"
             errors.append({**dataset.metadata(i), "actual": actual, "predicted": predicted,
                            "confidence": float(confidence[i]), "consequence": consequence,
-                           "visual_review": "TODO: inspect the real photo and assign a cause"})
+                           "visual_review": "Pending manual review of the real photo"})
         return errors
 
 

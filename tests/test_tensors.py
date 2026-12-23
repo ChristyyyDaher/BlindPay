@@ -1,4 +1,7 @@
-"""Christy Daher and Ghid Chebly | Tests requiring Torch and its dependencies."""
+# Christy Daher and Ghid Chebly
+# BlindPay - Programming for AI and ML
+# USJ - ESIB
+"""Tests requiring Torch and its dependencies."""
 import unittest
 import importlib.util
 

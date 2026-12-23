@@ -1,3 +1,6 @@
+# Christy Daher and Ghid Chebly
+# BlindPay - Programming for AI and ML
+# USJ - ESIB
 # Tensor-only augmentation effects
 from abc import ABC, abstractmethod
 import torch

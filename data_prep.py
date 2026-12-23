@@ -1,3 +1,6 @@
+# Christy Daher and Ghid Chebly
+# BlindPay - Programming for AI and ML
+# USJ - ESIB
 # Labels, photo organization, and fixed splits
 import csv
 import random

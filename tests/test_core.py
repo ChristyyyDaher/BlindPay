@@ -1,10 +1,12 @@
-"""Christy Daher and Ghid Chebly | Dependency-free tests, also collected by pytest."""
+# Christy Daher and Ghid Chebly
+# BlindPay - Programming for AI and ML
+# USJ - ESIB
+"""Dependency-free tests, also collected by pytest."""
 import unittest
 from pathlib import Path
 import tempfile
-from data_prep import LabelMap
+from data_prep import DataPreparation, LabelMap
 from app import MoneyCounter
-from data_prep import DataPreparation
 
 
 class CoreTests(unittest.TestCase):

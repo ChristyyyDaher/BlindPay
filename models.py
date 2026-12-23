@@ -1,3 +1,6 @@
+# Christy Daher and Ghid Chebly
+# BlindPay - Programming for AI and ML
+# USJ - ESIB
 # Common model interface and classifiers
 from abc import ABC, abstractmethod
 from pathlib import Path

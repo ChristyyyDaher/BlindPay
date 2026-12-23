@@ -1,3 +1,6 @@
+# Christy Daher and Ghid Chebly
+# BlindPay - Programming for AI and ML
+# USJ - ESIB
 """Exercise GUI counting actions without a camera, model, or desktop window."""
 import tempfile
 import unittest

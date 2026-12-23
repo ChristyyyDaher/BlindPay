@@ -1,4 +1,7 @@
-#Configuration and experiment orchestration
+# Christy Daher and Ghid Chebly
+# BlindPay - Programming for AI and ML
+# USJ - ESIB
+# Configuration and experiment orchestration
 import argparse
 import csv
 import json
@@ -221,6 +224,12 @@ class ExperimentRunner:
 def prepare_data(config):
     """Rebuild the fixed split from current photos and generate dataset plots."""
     manifest = Path(config["manifest"])
+    if manifest.exists():
+        print(
+            f"The fixed dataset manifest already exists: {manifest}\n"
+            "Keeping the existing split unchanged. No preparation was done.",
+            flush=True)
+        return
     preparer = DataPreparation(config["data_root"], config["split_seed"],
                                config["min_photos_per_class"])
     rows = preparer.split(preparer.scan())

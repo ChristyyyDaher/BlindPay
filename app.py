@@ -1,3 +1,6 @@
+# Christy Daher and Ghid Chebly
+# BlindPay - Programming for AI and ML
+# USJ - ESIB
 # Webcam application, money counter, offline TTS
 from data_prep import LabelMap
 
