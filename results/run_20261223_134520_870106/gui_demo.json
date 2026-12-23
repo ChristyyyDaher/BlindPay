@@ -1,0 +1,11 @@
+{
+  "image": "data\\raw\\USD_50\\group_04\\clean\\clean_01.jpeg",
+  "recognized_note": null,
+  "totals_after_confirmation": {
+    "USD": 0,
+    "LBP": 0
+  },
+  "predictor_loaded": true,
+  "camera": "Disabled for automated photo demonstration; no webcam test",
+  "screenshot": "Real Tkinter window captured from local desktop"
+}
