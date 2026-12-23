@@ -225,14 +225,14 @@ def prepare_data(config):
                                config["min_photos_per_class"])
     rows = preparer.split(preparer.scan())
     from evaluator import Plotter
-    if manifest.exists():
-        backup = manifest.with_name(f"{manifest.stem}.backup{manifest.suffix}")
-        if backup.exists():
-            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            backup = manifest.with_name(f"{manifest.stem}.backup_{stamp}{manifest.suffix}")
-        shutil.copy2(manifest, backup)
-        manifest.unlink()
-    preparer.write(rows, manifest)
+    try:
+        preparer.write(rows, manifest)
+    except FileExistsError:
+        print(
+            f"The fixed dataset manifest already exists: {manifest}\n"
+            "Keeping the existing split unchanged. No preparation was done.",
+            flush=True)
+        return
     Plotter(Path(config["results_root"]) / "data_figures").data_figures(
         config["data_root"], rows)
     print(f"Prepared {len(rows)} real photos. Manifest: {config['manifest']}")

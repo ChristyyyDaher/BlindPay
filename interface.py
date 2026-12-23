@@ -15,12 +15,12 @@ NAVY, PANEL, BUTTON = "#101C30", "#1C2C44", "#263851"
 YELLOW, WHITE, MUTED = "#FFD84D", "#FFFFFF", "#C8D1DF"
 UNITS = {"USD": "US dollars", "LBP": "Lebanese pounds"}
 HELP = [
-    "Press S to scan. Start with an empty view and wait for ready.",
-    "Press Scan Banknote to capture the current view. The camera freezes after one second.",
-    "Press C to confirm and count, or N to retry the one-second capture.",
-    "P repeats the last result. T reads both totals. R asks to reset them.",
-    "U checks a photo. Press C to add its result once. H repeats this help.",
-    "Tab moves between buttons. Enter or space activates them. Q or Escape exits.",
+    "Start with an empty view and wait for ready, then select Scan Banknote.",
+    "The camera captures the current view and freezes after one second.",
+    "Select Confirm & Count to add the result, or Retry Scan to return to live video.",
+    "Use Repeat Result to hear the last result, or Read Totals to hear both totals.",
+    "Reset Totals asks before clearing them. Upload Photo checks a saved photo.",
+    "Tab moves between buttons. Enter or space activates the selected button.",
 ]
 
 
@@ -33,7 +33,7 @@ class Predictor:
         device = "cuda" if torch.cuda.is_available() else "cpu"
         self.model, self.package = NetworkModel.load(checkpoint, device)
         self.labels = LabelMap()
-        self.threshold = WEBCAM_CONFIDENCE_THRESHOLD
+        self.threshold = self.package["threshold"]
 
     def predict(self, image):
         from dataset import load_tensor
@@ -142,7 +142,7 @@ class Interface:
         self.build()
         self.update_totals()
         self.update_audio()
-        self.voice.say("Welcome to BlindPay. Press H for voice help.")
+        self.voice.say("Welcome to BlindPay. Select Voice Help for instructions.")
         if self.predictor:
             self.voice.say("Camera preview starting. Show an empty view, then one banknote.")
             self.root.after(250, self.start_preview)
@@ -157,9 +157,9 @@ class Interface:
         return tk.Label(parent, text=text, bg=parent["bg"], fg=color,
                         font=font, anchor="w", justify="left", bd=0)
 
-    def button(self, parent, text, key, command, primary=False):
+    def button(self, parent, text, command, primary=False):
         bg, fg = (YELLOW, NAVY) if primary else (BUTTON, WHITE)
-        button = tk.Button(parent, text=f"{text}   [{key}]", command=command,
+        button = tk.Button(parent, text=text, command=command,
                            bg=bg, fg=fg, activebackground=WHITE, activeforeground=NAVY,
                            relief="flat", bd=0, cursor="hand2", takefocus=True,
                            font=("Segoe UI", -23 if primary else -17, "bold"))
@@ -172,7 +172,6 @@ class Interface:
 
         button.bind("<Return>", activate)
         button.bind("<space>", activate)
-        self.shortcuts[key.lower()] = button
         return button
 
     def build(self):
@@ -184,8 +183,6 @@ class Interface:
                       f"{min(750, root.winfo_screenheight()-95)}")
         root.columnconfigure(0, weight=1)
         root.rowconfigure(1, weight=1)
-        self.shortcuts = {}
-
         header = tk.Frame(root, bg=NAVY)
         header.grid(row=0, sticky="ew", padx=24, pady=14)
         wallet = tk.Canvas(header, width=48, height=42, bg=NAVY, highlightthickness=0)
@@ -218,7 +215,7 @@ class Interface:
         self.picture = None
         self.canvas.bind("<Configure>", self.draw)
         self.label(camera, "Start with an empty view. Then center one\nbanknote and hold it still.", 17).pack(anchor="w")
-        scan = self.button(left, "Scan Banknote (1 second)", "S", self.scan, True)
+        scan = self.button(left, "Scan Banknote (1 second)", self.scan, True)
         scan.pack(fill="x", ipady=15, pady=(14, 0))
 
         right = tk.Frame(body, bg=NAVY)
@@ -251,34 +248,25 @@ class Interface:
 
         controls = tk.Frame(right, bg=NAVY)
         controls.pack(fill="both", expand=True, pady=(9, 0))
-        actions = [("Confirm & Count", "C", self.confirm, True),
-                   ("Retry Scan", "N", self.again, False),
-                   ("Repeat Result", "P", self.repeat, False),
-                   ("Read Totals", "T", self.read_totals, False),
-                   ("Reset Totals", "R", self.reset, False),
-                   ("Upload Photo", "U", self.upload, False),
-                   ("Voice Help", "H", self.help, False)]
+        actions = [("Confirm & Count", self.confirm, True),
+                   ("Retry Scan", self.again, False),
+                   ("Repeat Result", self.repeat, False),
+                   ("Read Totals", self.read_totals, False),
+                   ("Reset Totals", self.reset, False),
+                   ("Upload Photo", self.upload, False),
+                   ("Voice Help", self.help, False)]
         for i, action in enumerate(actions):
             row, col = divmod(i, 2)
             controls.columnconfigure(col, weight=1, uniform="buttons")
             controls.rowconfigure(row, weight=1, uniform="rows")
-            self.button(controls, *action[:3], primary=action[3]).grid(row=row, column=col, sticky="nsew",
+            self.button(controls, *action[:2], primary=action[2]).grid(row=row, column=col, sticky="nsew",
                                                padx=(0, 5) if not col else (5, 0), pady=(6, 0))
         footer = tk.Frame(root, bg=NAVY)
         footer.grid(row=2, sticky="ew", padx=24, pady=12)
         self.label(footer, "BlindPay — Student Prototype.", 15, MUTED).pack(side="left")
-        self.button(footer, "Exit", "Q", self.close).pack(side="right", ipadx=28, ipady=5)
-        root.bind("<KeyPress>", self.key)
+        self.button(footer, "Exit", self.close).pack(side="right", ipadx=28, ipady=5)
         root.protocol("WM_DELETE_WINDOW", self.close)
         scan.focus_set()
-
-    def key(self, event):
-        key = event.keysym.lower()
-        if key == "escape":
-            key = "q"
-        if key in self.shortcuts and not event.state & 12:
-            self.shortcuts[key].invoke()
-            return "break"
 
     def draw(self, event=None):
         canvas = self.canvas
@@ -340,7 +328,7 @@ class Interface:
                 print(error)
                 self.camera_error("Camera unavailable. Check OpenCV, permissions or camera index.")
                 return
-        self.prepare("Hold one banknote in view. Capturing for one second…")
+        self.prepare("")
 
     def start_preview(self):
         """Start a live camera preview without capturing a result."""
@@ -362,7 +350,13 @@ class Interface:
             self.timer = self.root.after(40, self.frame)
 
     def again(self):
-        self.scan()
+        if not self.available():
+            return
+        self.pending_note = None
+        self.capture_deadline = None
+        self.source.config(text="Camera")
+        self.clear_display()
+        self.start_preview()
 
     def prepare(self, instruction):
         # Break any partial streak without changing totals or the lock.
@@ -380,7 +374,8 @@ class Interface:
         self.previous_gray = None
         self.stable_frames = 0
         self.capture_deadline = time.monotonic() + 1.0
-        self.message(instruction)
+        if instruction:
+            self.message(instruction)
         if self.timer is None:
             self.timer = self.root.after(40, self.frame)
 
@@ -408,7 +403,6 @@ class Interface:
             return
         remaining = self.capture_deadline - time.monotonic()
         if remaining > 0:
-            self.camera_state.config(text=f"Capturing… {remaining:.1f}s")
             self.timer = self.root.after(40, self.frame)
             return
         try:
@@ -423,12 +417,14 @@ class Interface:
         self.confidence.config(text=f"Confidence  {confidence:.1%}")
         if name is None:
             self.value.config(text="Not sure", fg=YELLOW)
-            self.status.config(text="No confident prediction. Press Retry Scan to try again.")
+            self.status.config(text="No confident prediction. Select Retry Scan to try again.")
         elif name == "NO_BANKNOTE":
             self.value.config(text="No banknote", fg=YELLOW)
-            self.status.config(text="No banknote detected. Press Retry Scan to capture again.")
+            self.status.config(text="No banknote detected. Select Retry Scan to capture again.")
         else:
-            self.show_note(self.predictor.labels.info(name), confidence, False)
+            note = self.predictor.labels.info(name)
+            self.show_note(note, confidence, False)
+            self.status.config(text=f"Capturing {note[1]:,} {UNITS[note[0]]}.")
             self.voice.say(f"Detected {self.pending_note[1]:,} {UNITS[self.pending_note[0]]}.")
         self.camera_state.config(text="Frozen result")
 
@@ -452,8 +448,8 @@ class Interface:
         if counted:
             self.pending_note = counted
             self.camera_state.config(text="Live preview — result ready")
-            self.status.config(text="Check the prediction. Press C to confirm and count, or N to retry.")
-            self.voice.say(f"Detected {counted[1]:,} {UNITS[counted[0]]}. Press C to confirm or N to retry.")
+            self.status.config(text="Check the prediction. Select Confirm & Count or Retry Scan.")
+            self.voice.say(f"Detected {counted[1]:,} {UNITS[counted[0]]}. Select Confirm & Count or Retry Scan.")
             self.voice.guide("")
             return
         if self.frames < 4:
@@ -490,11 +486,11 @@ class Interface:
             self.status.config(text="Counted. Remove the banknote.")
             self.voice.send("note", *note)
         else:
-            self.status.config(text=f"Detected {amount:,} {UNITS[currency]}. Press Confirm & Count to add it once.")
+            self.status.config(text=f"Detected {amount:,} {UNITS[currency]}. Select Confirm & Count to add it once.")
 
     def confirm(self):
         if self.pending_note is None:
-            self.message("No stable banknote prediction yet. Hold one in view or press N to retry.")
+            self.message("No stable banknote prediction yet. Hold one in view or select Retry Scan.")
             return
         note = self.pending_note
         self.counter.confirm(note)
@@ -580,10 +576,13 @@ class Interface:
         self.confidence.config(text=f"Confidence  {confidence:.1%}")
         if name is None:
             self.message("Not sure. Try a clearer photo.")
+            self.voice.say("Not sure. Try a clearer photo.")
         elif name == "NO_BANKNOTE":
-            self.message("No banknote detected.")
+            self.message("No banknote detected in the uploaded photo.")
         else:
-            self.show_note(self.predictor.labels.info(name), confidence, False)
+            currency, amount = self.predictor.labels.info(name)
+            self.show_note((currency, amount), confidence, False)
+            self.voice.say(f"Detected {amount:,} {UNITS[currency]}. Select Confirm & Count to add it once.")
 
     def camera_error(self, text):
         self.stop_camera()

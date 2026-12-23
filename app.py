@@ -180,7 +180,7 @@ class BlindPayApp:
         confidence, idx = scores.softmax(dim=1).max(dim=1)
         value = float(confidence.item())
         name = self.__labels.name(int(idx.item()))
-        return (name if value >= WEBCAM_CONFIDENCE_THRESHOLD else None), value
+        return (name if value >= self.__package["threshold"] else None), value
 
     def photo(self, path):
         """One image classification, no automatic running total."""
